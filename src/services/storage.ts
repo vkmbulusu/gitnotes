@@ -8,7 +8,7 @@ const ACTIVE_NOTE_KEY = 'chorus_active_note';
 const DEMO_NOTEBOOKS_KEY = 'chorus_demo_notebooks';
 const DEMO_NOTES_KEY = 'chorus_demo_notes';
 const THEME_KEY = 'chorus_theme';
-const NOTE_TITLE_CACHE_KEY = 'chorus_note_title_cache';
+const NOTE_TITLE_CACHE_KEY = 'chorus_note_title_cache_v2';
 
 export function getCachedNoteTitles(): Record<string, string> {
   try {
