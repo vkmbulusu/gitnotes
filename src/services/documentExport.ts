@@ -1,4 +1,5 @@
 import { zipSync } from 'fflate';
+import { UNTITLED_NOTE_TITLE } from './noteSort';
 import { Note } from '../types';
 import { markdownToHtml } from './markdown';
 
@@ -132,10 +133,10 @@ function markdownBodyXml(note: Note): string {
 }
 
 function makeDocx(note: Note): Uint8Array {
-  const title = escapeXml(note.title || 'Untitled Note');
+  const title = escapeXml(note.title || UNTITLED_NOTE_TITLE);
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-${paragraph(textRun(note.title || 'Untitled Note', { bold: true }), 'Title')}${markdownBodyXml(note)}
+${paragraph(textRun(note.title || UNTITLED_NOTE_TITLE, { bold: true }), 'Title')}${markdownBodyXml(note)}
 <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>
 </w:body></w:document>`;
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

@@ -1,5 +1,6 @@
 import { GitHubUser, Notebook, Note } from '../types';
 import { DEMO_USER, INITIAL_NOTEBOOKS, INITIAL_NOTES } from './demoData';
+import { DEFAULT_NOTES_SORT, NotesSort, isNotesSort } from './noteSort';
 
 const TOKEN_KEY = 'chorus_gh_token';
 const USER_KEY = 'chorus_gh_user';
@@ -9,6 +10,7 @@ const DEMO_NOTEBOOKS_KEY = 'chorus_demo_notebooks';
 const DEMO_NOTES_KEY = 'chorus_demo_notes';
 const THEME_KEY = 'chorus_theme';
 const NOTE_TITLE_CACHE_KEY = 'chorus_note_title_cache_v2';
+const NOTES_SORT_KEY = 'chorus_notes_sort';
 
 export function getCachedNoteTitles(): Record<string, string> {
   try {
@@ -35,6 +37,23 @@ export function cacheNoteTitles(titles: Record<string, string>): void {
 
 export function cacheNoteTitle(key: string, title: string): void {
   cacheNoteTitles({ [key]: title });
+}
+
+export function getStoredNotesSort(): NotesSort {
+  try {
+    const value = localStorage.getItem(NOTES_SORT_KEY);
+    return isNotesSort(value) ? value : DEFAULT_NOTES_SORT;
+  } catch {
+    return DEFAULT_NOTES_SORT;
+  }
+}
+
+export function setStoredNotesSort(sort: NotesSort): void {
+  try {
+    localStorage.setItem(NOTES_SORT_KEY, sort);
+  } catch {
+    // Storage unavailable (private mode / quota): the choice just won't persist.
+  }
 }
 
 export function getStoredToken(): string | null {

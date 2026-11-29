@@ -1,4 +1,5 @@
 import html2pdf from 'html2pdf.js';
+import { UNTITLED_NOTE_TITLE } from './noteSort';
 import { Note, Notebook, PDFExportOptions } from '../types';
 import { markdownToHtml } from './markdown';
 
@@ -86,7 +87,7 @@ export function buildPrintableHtml(
             }
           </div>
           <h1 style="margin: 4px 0 0 0; font-size: 24px; font-weight: 700; color: #111827; letter-spacing: -0.02em; border: none; padding: 0;">
-            ${note.title || 'Untitled Note'}
+            ${note.title || UNTITLED_NOTE_TITLE}
           </h1>
         </header>
       `

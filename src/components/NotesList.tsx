@@ -1,7 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Note, Notebook } from '../types';
 import { extractSnippet } from '../services/markdown';
 import { ImportMarkdownModal } from './ImportMarkdownModal';
+import {
+  NOTES_SORT_OPTIONS,
+  NotesSort,
+  UNTITLED_NOTE_TITLE,
+  compareNotes,
+  isNotesSort,
+} from '../services/noteSort';
+import { getStoredNotesSort, setStoredNotesSort } from '../services/storage';
 import {
   PenSquare,
   Search,
@@ -58,6 +66,14 @@ export const NotesList: React.FC<NotesListProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showImportModal, setShowImportModal] = useState(false);
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
+  const [sortOrder, setSortOrder] = useState<NotesSort>(getStoredNotesSort);
+  const noteComparator = useMemo(() => compareNotes(sortOrder), [sortOrder]);
+
+  const handleSortChange = (value: string) => {
+    if (!isNotesSort(value)) return;
+    setSortOrder(value);
+    setStoredNotesSort(value);
+  };
 
   const filteredNotes = notes.filter((n) => {
     const q = searchQuery.toLowerCase();
@@ -103,7 +119,7 @@ export const NotesList: React.FC<NotesListProps> = ({
       >
         <div className="flex items-start justify-between gap-2 mb-1">
           <h3 className={`text-xs font-semibold truncate ${isSelected ? 'text-amber-950 dark:text-amber-100' : 'text-neutral-900 dark:text-white'}`}>
-            {note.title || 'Untitled Note'}
+            {note.title || UNTITLED_NOTE_TITLE}
           </h3>
           <span className="text-[10px] text-neutral-400 flex-none font-mono">{formatNoteDate(note.updatedAt)}</span>
         </div>
@@ -173,7 +189,7 @@ export const NotesList: React.FC<NotesListProps> = ({
           </div>
         );
       })}
-      {folder.files.sort((left, right) => left.path.localeCompare(right.path)).map((note) => renderNote(note, depth))}
+      {[...folder.files].sort(noteComparator).map((note) => renderNote(note, depth))}
     </>
   );
 
@@ -288,6 +304,14 @@ export const NotesList: React.FC<NotesListProps> = ({
             className="w-full pl-8 pr-2 py-1 text-xs rounded-lg bg-neutral-200/50 dark:bg-neutral-800/60 text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 outline-none border border-transparent focus:border-amber-500/40"
           />
         </div>
+        <select
+          aria-label="Sort notes"
+          value={sortOrder}
+          onChange={(event) => handleSortChange(event.target.value)}
+          className="mt-1.5 w-full bg-transparent text-[11px] text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 rounded px-1.5 py-1 outline-none [&>option]:bg-white [&>option]:text-neutral-900 dark:[&>option]:bg-neutral-800 dark:[&>option]:text-neutral-100"
+        >
+          {NOTES_SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
       </div>
 
       {/* Notes List Cards */}
