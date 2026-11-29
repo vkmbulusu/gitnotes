@@ -800,7 +800,7 @@ export function App() {
         updatedAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
         lastCommitSha: 'init123',
-        content: `# Welcome to ${name}\n\nThis is your new Git-backed notebook.\n\n- [ ] Add your first checklist item\n- [ ] Toggle between Rich Text and Markdown\n- [ ] Print or export as PDF\n`,
+        content: `# Welcome to ${name}\n\nThis is your new Git-backed notebook.\n\n- [ ] Add your first checklist item\n- [ ] Toggle between Rich Text and Markdown\n- [ ] Export as Markdown, Word or PDF\n`,
       };
 
       const updatedNotebooks = [newNb, ...notebooks];

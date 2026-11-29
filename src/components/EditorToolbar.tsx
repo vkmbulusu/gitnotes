@@ -3,7 +3,7 @@ import { Note, Notebook, EditorMode } from '../types';
 import {
   FileText,
   Code2,
-  Printer,
+  Download,
   Save,
   Check,
   ExternalLink,
@@ -21,7 +21,7 @@ interface EditorToolbarProps {
   mode: EditorMode;
   onToggleMode: (mode: EditorMode) => void;
   onCommit: () => void;
-  onOpenPDFModal: () => void;
+  onOpenExportModal: () => void;
   onOpenCommitHistory: () => void;
   onDeleteNote: () => void;
   isSaving: boolean;
@@ -38,7 +38,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   mode,
   onToggleMode,
   onCommit,
-  onOpenPDFModal,
+  onOpenExportModal,
   onOpenCommitHistory,
   onDeleteNote,
   isSaving,
@@ -135,7 +135,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         </button>
       </div>
 
-      {/* Right: Actions (Git Commit, PDF Export, History) */}
+      {/* Right: Actions (Git Commit, Export, History) */}
       <div className="flex items-center gap-1 sm:gap-2 flex-none">
         {onOpenAuthModal && (
           <button
@@ -172,15 +172,16 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           </div>
         )}
 
-        {/* Export PDF Button */}
+        {/* Export Button (opens the Markdown / Word / PDF dialog) */}
         <button
           type="button"
-          onClick={onOpenPDFModal}
+          onClick={onOpenExportModal}
           className="flex items-center gap-1 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 transition"
-          title="Export as Printable PDF (Narrow Margins)"
+          title="Export note (Markdown, Word, PDF)"
+          aria-label="Export note"
         >
-          <Printer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          <span className="hidden sm:inline">PDF</span>
+          <Download className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+          <span className="hidden sm:inline">Export</span>
         </button>
 
         {/* View Git History */}
