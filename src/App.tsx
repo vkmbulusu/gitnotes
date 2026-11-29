@@ -8,6 +8,7 @@ import {
   getStoredTheme,
   setStoredTheme,
   getCachedNoteTitles,
+  cacheNoteTitles,
   cacheNoteTitle,
   getDemoNotebooks,
   saveDemoNotebooks,
