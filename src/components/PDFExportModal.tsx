@@ -6,7 +6,8 @@ import {
   printNoteClean,
   buildPrintableHtml,
 } from '../services/pdf';
-import { Printer, Download, X, Settings2, CheckCircle2, FileText } from 'lucide-react';
+import { downloadNoteAsDocx, downloadNoteAsMarkdown } from '../services/documentExport';
+import { Printer, Download, X, CheckCircle2, FileText } from 'lucide-react';
 
 interface PDFExportModalProps {
   note: Note;
@@ -43,6 +44,24 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
     printNoteClean(note, notebook, options);
   };
 
+  const handleMarkdownDownload = () => {
+    try {
+      downloadNoteAsMarkdown(note);
+    } catch (err) {
+      console.error('Markdown export error:', err);
+      alert('Failed to download the Markdown file.');
+    }
+  };
+
+  const handleDocxDownload = () => {
+    try {
+      downloadNoteAsDocx(note);
+    } catch (err) {
+      console.error('Word export error:', err);
+      alert('Failed to generate the Word document.');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
       <div className="bg-white dark:bg-apple-sidebarDark rounded-2xl shadow-2xl border border-apple-borderLight dark:border-apple-borderDark w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -54,10 +73,10 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-                Export as Printable PDF
+                Export note
               </h2>
               <p className="text-xs text-neutral-500">
-                Clean, publication-ready typography with narrow margins
+                Download Markdown, Word, or PDF
               </p>
             </div>
           </div>
@@ -233,24 +252,42 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
             Cancel
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={handleNativePrint}
-              className="px-4 py-2 rounded-xl text-xs font-medium border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition flex items-center gap-2"
+              className="px-3 py-2 rounded-xl text-xs font-medium border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />
-              <span>Print / Save via Browser</span>
+              <span>Print</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleMarkdownDownload}
+              className="px-3 py-2 rounded-xl text-xs font-medium border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Markdown</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDocxDownload}
+              className="px-3 py-2 rounded-xl text-xs font-medium border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Word</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownload}
               disabled={isExporting}
-              className="px-5 py-2 rounded-xl text-xs font-medium bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white shadow-sm transition flex items-center gap-2 disabled:opacity-50"
+              className="px-4 py-2 rounded-xl text-xs font-medium bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white shadow-sm transition flex items-center gap-2 disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
-              <span>{isExporting ? 'Generating PDF...' : 'Download PDF File'}</span>
+              <span>{isExporting ? 'Generating…' : 'PDF'}</span>
             </button>
           </div>
         </div>
