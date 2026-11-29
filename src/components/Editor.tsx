@@ -3,7 +3,7 @@ import { Note, Notebook, EditorMode, GitHubUser } from '../types';
 import { EditorToolbar } from './EditorToolbar';
 import { RichTextEditor } from './RichTextEditor';
 import { MarkdownEditor } from './MarkdownEditor';
-import { PDFExportModal } from './PDFExportModal';
+import { ExportNoteModal } from './ExportNoteModal';
 import { CommitHistoryModal } from './CommitHistoryModal';
 import { PenSquare, ChevronLeft } from 'lucide-react';
 
@@ -39,7 +39,7 @@ export const Editor: React.FC<EditorProps> = ({
   onOpenAuthModal,
 }) => {
   const [mode, setMode] = useState<EditorMode>('richtext');
-  const [showPDFModal, setShowPDFModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [showCommitHistory, setShowCommitHistory] = useState(false);
 
   if (!note || !notebook) {
@@ -80,14 +80,14 @@ export const Editor: React.FC<EditorProps> = ({
 
   return (
     <div className="flex-1 h-full flex flex-col overflow-hidden bg-white dark:bg-apple-editorDark">
-      {/* Editor Top Toolbar with Toggle Switch & PDF Export */}
+      {/* Editor Top Toolbar with Toggle Switch & Export */}
       <EditorToolbar
         note={note}
         notebook={notebook}
         mode={mode}
         onToggleMode={setMode}
         onCommit={onCommit}
-        onOpenPDFModal={() => setShowPDFModal(true)}
+        onOpenExportModal={() => setShowExportModal(true)}
         onOpenCommitHistory={() => setShowCommitHistory(true)}
         onDeleteNote={onDeleteNote}
         isSaving={isSaving}
@@ -115,12 +115,12 @@ export const Editor: React.FC<EditorProps> = ({
         )}
       </div>
 
-      {/* PDF Export Modal */}
-      <PDFExportModal
+      {/* Export Modal (Markdown, Word, PDF) */}
+      <ExportNoteModal
         note={note}
         notebook={notebook}
-        isOpen={showPDFModal}
-        onClose={() => setShowPDFModal(false)}
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
       />
 
       {/* Commit History Modal */}

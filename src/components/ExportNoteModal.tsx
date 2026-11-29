@@ -9,14 +9,14 @@ import {
 import { downloadNoteAsDocx, downloadNoteAsMarkdown } from '../services/documentExport';
 import { Printer, Download, X, CheckCircle2, FileText } from 'lucide-react';
 
-interface PDFExportModalProps {
+interface ExportNoteModalProps {
   note: Note;
   notebook?: Notebook;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const PDFExportModal: React.FC<PDFExportModalProps> = ({
+export const ExportNoteModal: React.FC<ExportNoteModalProps> = ({
   note,
   notebook,
   isOpen,
@@ -69,7 +69,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
         <div className="flex-none px-6 py-4 border-b border-apple-borderLight dark:border-apple-borderDark flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-700 dark:text-amber-400">
-              <FileText className="w-5 h-5" />
+              <Download className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
@@ -82,6 +82,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close export dialog"
             className="p-2 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
           >
             <X className="w-5 h-5" />
@@ -94,7 +95,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
           <div className="w-full md:w-80 p-6 border-r border-apple-borderLight dark:border-apple-borderDark bg-neutral-50/50 dark:bg-apple-listDark/50 overflow-y-auto space-y-6">
             <div>
               <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400 block mb-2.5">
-                Print Margins
+                PDF &amp; print margins
               </label>
               <div className="space-y-2">
                 {[
