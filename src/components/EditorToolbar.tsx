@@ -49,7 +49,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   onOpenAuthModal,
 }) => {
   return (
-    <header className="app-toolbar flex-none px-3 sm:px-6 py-2.5 border-b border-apple-borderLight dark:border-apple-borderDark bg-white/80 dark:bg-apple-sidebarDark/80 backdrop-blur-md flex flex-col md:flex-row md:items-center md:justify-between gap-2 select-none">
+    <header className="app-toolbar flex-none px-3 sm:px-6 py-2.5 border-b border-apple-borderLight dark:border-apple-borderDark bg-white/80 dark:bg-apple-sidebarDark/80 backdrop-blur-md flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-x-4 select-none">
       <div className="flex items-center justify-between gap-2 min-w-0">
         {/* Mobile account shortcut: keep it in a dedicated top row for easy reach. */}
         {onOpenAuthModal && (
@@ -103,8 +103,8 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         </div>
       </div>
 
-      {/* Middle: Segmented Toggle Switch (Rich Text <-> Markdown) */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Middle: Segmented Toggle Switch (Rich Text <-> Markdown). Wraps to its own row when the editor is narrow. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 md:ml-auto">
       <div className="segmented-control flex items-center bg-neutral-200/70 dark:bg-neutral-800/80 p-0.5 rounded-lg border border-neutral-300/40 dark:border-neutral-700/50 shadow-inner flex-none">
         <button
           type="button"
@@ -117,7 +117,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           title="Rich Text (WYSIWYG)"
         >
           <FileText className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Rich Text</span>
+          <span className="hidden sm:inline md:hidden xl:inline">Rich Text</span>
         </button>
 
         <button
@@ -131,12 +131,12 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           title="Raw Markdown Editor"
         >
           <Code2 className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Markdown</span>
+          <span className="hidden sm:inline md:hidden xl:inline">Markdown</span>
         </button>
       </div>
 
       {/* Right: Actions (Git Commit, Export, History) */}
-      <div className="flex items-center gap-1 sm:gap-2 flex-none">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-2">
         {onOpenAuthModal && (
           <button
             type="button"

@@ -9,6 +9,8 @@ import {
   setStoredTheme,
   getCachedNoteTitles,
   cacheNoteTitles,
+  getCachedNoteDates,
+  cacheNoteDates,
   cacheNoteTitle,
   getDemoNotebooks,
   saveDemoNotebooks,
@@ -26,6 +28,7 @@ import {
   createBranch,
   createRepository,
   listMarkdownNotes,
+  getNotesLastModified,
   getNoteContent,
   saveNote,
   deleteNote,
@@ -245,12 +248,45 @@ export function App() {
       );
 
       const titleCache = getCachedNoteTitles();
+      const dateCache = getCachedNoteDates();
       const cachedNotes = mdNotes.map((note) => {
         const cacheKey = noteTitleCacheKey(activeNotebook.fullName, branch, note.path, note.sha);
         const cachedTitle = titleCache[cacheKey];
-        return cachedTitle ? { ...note, title: cachedTitle } : note;
+        const cachedDate = dateCache[cacheKey];
+        return {
+          ...note,
+          ...(cachedTitle ? { title: cachedTitle } : {}),
+          ...(cachedDate ? { updatedAt: cachedDate } : {}),
+        };
       });
       setNotes(cachedNotes);
+
+      // Fill in real "last modified" dates from the Git history for notes not in the cache.
+      const undatedNotes = cachedNotes.filter((note) => !note.updatedAt);
+      if (undatedNotes.length > 0) {
+        void getNotesLastModified(
+          token,
+          activeNotebook.owner,
+          activeNotebook.name,
+          branch,
+          undatedNotes.map((note) => note.path)
+        ).then((datesByPath) => {
+          const toCache: Record<string, string> = {};
+          undatedNotes.forEach((note) => {
+            const date = datesByPath[note.path];
+            if (date) toCache[noteTitleCacheKey(activeNotebook.fullName, branch, note.path, note.sha)] = date;
+          });
+          cacheNoteDates(toCache);
+          if (!isSubscribed) return;
+          // Only fill notes that still have no date (a local edit or commit sets its own).
+          const withDate = (item: Note): Note =>
+            !item.updatedAt && (item.branch || branch) === branch && datesByPath[item.path]
+              ? { ...item, updatedAt: datesByPath[item.path] }
+              : item;
+          setNotes((previous) => previous.map(withDate));
+          setActiveNote((previous) => (previous ? withDate(previous) : previous));
+        }).catch((error) => console.warn('Could not load note dates:', error));
+      }
 
       if (cachedNotes.length > 0) {
         const savedNoteId = getActiveNoteId();
@@ -311,9 +347,16 @@ export function App() {
               title: extractTitle(content, initialNote.path),
             };
             cacheNoteTitle(noteTitleCacheKey(activeNotebook.fullName, branch, initialNote.path, sha), enrichedNote.title);
-            setActiveNote((previous) => previous?.id === initialNote.id ? enrichedNote : previous);
+            // Merge into the latest state so a date that arrived meanwhile is kept.
+            const merge = (note: Note): Note => ({
+              ...note,
+              content: enrichedNote.content,
+              sha: enrichedNote.sha,
+              title: enrichedNote.title,
+            });
+            setActiveNote((previous) => previous?.id === initialNote.id ? merge(previous) : previous);
             setNotes((previous) =>
-              previous.map((note) => (note.id === initialNote.id ? enrichedNote : note))
+              previous.map((note) => (note.id === initialNote.id ? merge(note) : note))
             );
           }
         } catch (error) {
@@ -359,8 +402,10 @@ export function App() {
           ),
           enriched.title
         );
-        setActiveNote(enriched);
-        setNotes((prev) => prev.map((n) => (n.id === note.id ? enriched : n)));
+        // Keep fields that changed while loading (e.g. the Git date arriving).
+        const merge = (n: Note): Note => ({ ...n, content, sha, title: enriched.title });
+        setActiveNote((prev) => (prev && prev.id === note.id ? merge(prev) : enriched));
+        setNotes((prev) => prev.map((n) => (n.id === note.id ? merge(n) : n)));
         return;
       } catch (err) {
         console.error('Failed to load note content:', err);
@@ -896,7 +941,7 @@ export function App() {
       <div
         className={`${
           mobileView === 'editor' ? 'flex w-full' : 'hidden'
-        } md:flex flex-1 h-full`}
+        } md:flex flex-1 min-w-0 h-full`}
       >
         <Editor
           note={activeNote}

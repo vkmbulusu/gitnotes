@@ -79,7 +79,7 @@ export const Editor: React.FC<EditorProps> = ({
   }
 
   return (
-    <div className="flex-1 h-full flex flex-col overflow-hidden bg-white dark:bg-apple-editorDark">
+    <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-white dark:bg-apple-editorDark">
       {/* Editor Top Toolbar with Toggle Switch & Export */}
       <EditorToolbar
         note={note}
