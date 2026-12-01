@@ -220,8 +220,9 @@ export async function listMarkdownNotes(
         title: cleanTitle,
         content: '', // content fetched on demand
         sha: item.sha,
-        updatedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
+        // Real dates come from the Git history (see getNotesLastModified); the tree API has none.
+        updatedAt: '',
+        createdAt: '',
         syncStatus: 'synced',
         lastCommitSha: item.sha.slice(0, 7),
       };
@@ -231,6 +232,80 @@ export async function listMarkdownNotes(
     // If empty repo without commits, return empty
     return [];
   }
+}
+
+const LAST_MODIFIED_BATCH_SIZE = 40;
+
+/**
+ * Date of the last commit that touched each path on a branch, keyed by path.
+ * Uses one GraphQL query per batch of paths, and falls back to the REST commits
+ * endpoint (one request per path) if GraphQL is not available. Paths whose date
+ * can't be found are left out.
+ */
+export async function getNotesLastModified(
+  token: string,
+  owner: string,
+  repo: string,
+  branch: string,
+  paths: string[]
+): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  if (paths.length === 0) return result;
+
+  try {
+    for (let start = 0; start < paths.length; start += LAST_MODIFIED_BATCH_SIZE) {
+      const batch = paths.slice(start, start + LAST_MODIFIED_BATCH_SIZE);
+      const variableDefs = batch.map((_, i) => `$p${i}: String!`).join(', ');
+      const fields = batch
+        .map((_, i) => `f${i}: history(first: 1, path: $p${i}) { nodes { committedDate } }`)
+        .join('\n');
+      const query = `query($owner: String!, $name: String!, $expr: String!, ${variableDefs}) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $expr) { ... on Commit { ${fields} } }
+  }
+}`;
+      const variables: Record<string, string> = { owner, name: repo, expr: branch };
+      batch.forEach((path, i) => {
+        variables[`p${i}`] = path;
+      });
+
+      const data = await githubFetch('/graphql', token, {
+        method: 'POST',
+        body: JSON.stringify({ query, variables }),
+      });
+      if (data.errors?.length) {
+        throw new Error(data.errors[0].message || 'GraphQL error');
+      }
+      const commit = data.data?.repository?.object;
+      batch.forEach((path, i) => {
+        const date = commit?.[`f${i}`]?.nodes?.[0]?.committedDate;
+        if (date) result[path] = date;
+      });
+    }
+    return result;
+  } catch (err) {
+    console.warn('GraphQL last-modified lookup failed; using REST instead:', err);
+  }
+
+  let next = 0;
+  const workers = Array.from({ length: Math.min(4, paths.length) }, async () => {
+    while (next < paths.length) {
+      const path = paths[next++];
+      if (result[path]) continue;
+      try {
+        const commits = await githubFetch(
+          `/repos/${owner}/${repo}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=1`,
+          token
+        );
+        const date = commits?.[0]?.commit?.committer?.date || commits?.[0]?.commit?.author?.date;
+        if (date) result[path] = date;
+      } catch (err) {
+        console.warn(`Could not read the last commit date for ${path}:`, err);
+      }
+    }
+  });
+  await Promise.all(workers);
+  return result;
 }
 
 /**

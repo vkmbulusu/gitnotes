@@ -11,6 +11,7 @@ const DEMO_NOTES_KEY = 'chorus_demo_notes';
 const THEME_KEY = 'chorus_theme';
 const NOTE_TITLE_CACHE_KEY = 'chorus_note_title_cache_v2';
 const NOTES_SORT_KEY = 'chorus_notes_sort';
+const NOTE_DATE_CACHE_KEY = 'chorus_note_date_cache_v1';
 
 export function getCachedNoteTitles(): Record<string, string> {
   try {
@@ -37,6 +38,25 @@ export function cacheNoteTitles(titles: Record<string, string>): void {
 
 export function cacheNoteTitle(key: string, title: string): void {
   cacheNoteTitles({ [key]: title });
+}
+
+/** Last-commit dates of notes, keyed like the title cache (repo, branch, path, blob sha). */
+export function getCachedNoteDates(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(NOTE_DATE_CACHE_KEY) || '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+export function cacheNoteDates(dates: Record<string, string>): void {
+  try {
+    const cache = { ...getCachedNoteDates(), ...dates };
+    const boundedCache = Object.fromEntries(Object.entries(cache).slice(-2000));
+    localStorage.setItem(NOTE_DATE_CACHE_KEY, JSON.stringify(boundedCache));
+  } catch {
+    // Date caching is an optimization; dates are fetched again next time.
+  }
 }
 
 export function getStoredNotesSort(): NotesSort {
