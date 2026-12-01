@@ -11,6 +11,30 @@ A clean, distraction-free web application combining the intuitive simplicity of 
 
 ---
 
+## 🧠 Why GitNotes
+
+Every AI assistant remembers you a little differently, and none of them lets you take that memory with you.
+
+GitNotes is built around a simple idea: keep your context in a Git repository you own, instead of inside separate chat products.
+
+- Each agent is told (in its system prompt) to save what it learns about you to your repo as plain Markdown.
+- Any model that can use git, through the GitHub CLI or an MCP server, can read it and write to it. There is no custom protocol and no lock-in.
+- Every change is a commit, so you can see what an agent decided to remember, edit or delete it, and roll it back.
+- GitNotes is the reader: a clean place to browse, edit, export and move that context.
+
+### Example system-prompt snippet
+
+```text
+Keep what you learn about me in my GitHub repo <owner>/<repo>, as Markdown files.
+At the start of a chat, read README.md and any files relevant to the topic.
+When you learn something lasting about me, update the matching file instead of
+creating a new one, and commit with a short message. Never store secrets.
+```
+
+Tip: use a private repo, and give agents access only to that repo.
+
+---
+
 ## ✨ Features
 
 - **Clean Minimalist 3-Pane Layout**:
