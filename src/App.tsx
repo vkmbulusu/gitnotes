@@ -33,7 +33,7 @@ import {
   saveNote,
   deleteNote,
 } from './services/github';
-import { extractTitle } from './services/markdown';
+import { extractTitle, titleToFilename } from './services/markdown';
 import { Sidebar } from './components/Sidebar';
 import { NotesList } from './components/NotesList';
 import { Editor } from './components/Editor';
@@ -552,7 +552,8 @@ export function App() {
     targetBranch: string,
     destinationFolder: string,
     shouldCreateBranch = false,
-    baseBranch = activeBranch || activeNotebook?.defaultBranch || 'main'
+    baseBranch = activeBranch || activeNotebook?.defaultBranch || 'main',
+    noteName = ''
   ) => {
     if (!activeNotebook || isCreatingNote) return;
 
@@ -591,13 +592,22 @@ export function App() {
         : await listMarkdownNotes(token, activeNotebook.owner, activeNotebook.name, branchToUse);
       const occupiedPaths = new Set(existingNotes.map((note) => note.path.toLowerCase()));
 
-      const baseTitle = 'New Note';
-      const timestamp = Date.now().toString(36).slice(-4);
-      let filename = `${folderPrefix}note-${timestamp}.md`;
-      let suffix = 2;
-      while (occupiedPaths.has(filename.toLowerCase())) {
-        filename = `${folderPrefix}note-${timestamp}-${suffix}.md`;
-        suffix += 1;
+      const requestedName = noteName.trim();
+      const baseTitle = requestedName || 'New Note';
+      let filename: string;
+      if (requestedName) {
+        filename = `${folderPrefix}${titleToFilename(requestedName)}`;
+        if (occupiedPaths.has(filename.toLowerCase())) {
+          throw new Error(`A note named "${filename}" already exists on this branch. Choose a different name.`);
+        }
+      } else {
+        const timestamp = Date.now().toString(36).slice(-4);
+        filename = `${folderPrefix}note-${timestamp}.md`;
+        let suffix = 2;
+        while (occupiedPaths.has(filename.toLowerCase())) {
+          filename = `${folderPrefix}note-${timestamp}-${suffix}.md`;
+          suffix += 1;
+        }
       }
       const initialContent = `# ${baseTitle}\n\nClick here and write your thoughts...`;
       const now = new Date().toISOString();
