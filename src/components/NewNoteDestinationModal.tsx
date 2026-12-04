@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FilePlus2, X } from 'lucide-react';
+import { titleToFilename } from '../services/markdown';
 
 interface NewNoteDestinationModalProps {
   isOpen: boolean;
@@ -8,7 +9,7 @@ interface NewNoteDestinationModalProps {
   canCreateBranch: boolean;
   isCreating: boolean;
   onClose: () => void;
-  onCreate: (branch: string, folder: string, createBranch: boolean, baseBranch: string) => Promise<void>;
+  onCreate: (branch: string, folder: string, createBranch: boolean, baseBranch: string, noteName: string) => Promise<void>;
 }
 
 const CREATE_BRANCH_OPTION = '__create_branch__';
@@ -26,6 +27,7 @@ export const NewNoteDestinationModal: React.FC<NewNoteDestinationModalProps> = (
   const [newBranchName, setNewBranchName] = useState('');
   const [baseBranch, setBaseBranch] = useState(defaultBranch);
   const [folder, setFolder] = useState('');
+  const [noteName, setNoteName] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
   if (!isOpen) return null;
@@ -35,6 +37,7 @@ export const NewNoteDestinationModal: React.FC<NewNoteDestinationModalProps> = (
     setNewBranchName('');
     setBaseBranch(defaultBranch);
     setFolder('');
+    setNoteName('');
     setErrorMessage('');
     onClose();
   };
@@ -45,7 +48,7 @@ export const NewNoteDestinationModal: React.FC<NewNoteDestinationModalProps> = (
     if (!targetBranch) return;
     setErrorMessage('');
     try {
-      await onCreate(targetBranch, folder, creatingBranch, baseBranch);
+      await onCreate(targetBranch, folder, creatingBranch, baseBranch, noteName);
       close();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Could not create the note.');
@@ -112,6 +115,23 @@ export const NewNoteDestinationModal: React.FC<NewNoteDestinationModalProps> = (
               disabled={isCreating}
               className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 py-2 text-sm text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 outline-none focus:border-amber-500"
             />
+            <span className="block text-[11px] text-neutral-500">Leave blank to create the note in the repository's main (root) folder.</span>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">Note name <span className="font-normal text-neutral-400">(optional)</span></span>
+            <input
+              value={noteName}
+              onChange={(event) => setNoteName(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') void create(); }}
+              placeholder="e.g. Weekly planning"
+              disabled={isCreating}
+              className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 py-2 text-sm text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 outline-none focus:border-amber-500"
+            />
+            <span className="block text-[11px] text-neutral-500">
+              {noteName.trim()
+                ? <>Saved as <code className="font-mono">{titleToFilename(noteName)}</code></>
+                : 'Used as the title and file name. Leave blank for an automatic name.'}
+            </span>
           </label>
           {errorMessage && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{errorMessage}</p>}
         </div>

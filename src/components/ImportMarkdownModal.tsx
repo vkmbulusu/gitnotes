@@ -73,6 +73,7 @@ export const ImportMarkdownModal: React.FC<ImportMarkdownModalProps> = ({
               disabled={isImporting}
               className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 py-2 text-sm text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 outline-none focus:border-amber-500"
             />
+            <span className="block text-[11px] text-neutral-500">Leave blank to import into the repository's main (root) folder.</span>
           </label>
 
           <input
