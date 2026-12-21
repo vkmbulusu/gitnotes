@@ -17,8 +17,9 @@ interface EditorProps {
   onCreateNote: () => void;
   isSaving: boolean;
   onBackToNotes?: () => void;
-  onToggleSidebar?: () => void;
-  isSidebarVisible?: boolean;
+  onToggleAllPanels?: () => void;
+  arePanelsVisible?: boolean;
+  activeBranch?: string;
   currentUser?: GitHubUser | null;
   onOpenAuthModal?: () => void;
 }
@@ -33,8 +34,9 @@ export const Editor: React.FC<EditorProps> = ({
   onCreateNote,
   isSaving,
   onBackToNotes,
-  onToggleSidebar,
-  isSidebarVisible,
+  onToggleAllPanels,
+  arePanelsVisible,
+  activeBranch,
   currentUser,
   onOpenAuthModal,
 }) => {
@@ -92,8 +94,9 @@ export const Editor: React.FC<EditorProps> = ({
         onDeleteNote={onDeleteNote}
         isSaving={isSaving}
         onBackToNotes={onBackToNotes}
-        onToggleSidebar={onToggleSidebar}
-        isSidebarVisible={isSidebarVisible}
+        onToggleAllPanels={onToggleAllPanels}
+        arePanelsVisible={arePanelsVisible}
+        activeBranch={activeBranch}
         currentUser={currentUser}
         onOpenAuthModal={onOpenAuthModal}
       />

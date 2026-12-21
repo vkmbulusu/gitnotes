@@ -12,6 +12,7 @@ const THEME_KEY = 'chorus_theme';
 const NOTE_TITLE_CACHE_KEY = 'chorus_note_title_cache_v2';
 const NOTES_SORT_KEY = 'chorus_notes_sort';
 const NOTE_DATE_CACHE_KEY = 'chorus_note_date_cache_v1';
+const PANELS_KEY = 'chorus_panels_v1';
 
 export function getCachedNoteTitles(): Record<string, string> {
   try {
@@ -73,6 +74,35 @@ export function setStoredNotesSort(sort: NotesSort): void {
     localStorage.setItem(NOTES_SORT_KEY, sort);
   } catch {
     // Storage unavailable (private mode / quota): the choice just won't persist.
+  }
+}
+
+export interface PanelVisibility {
+  notebooks: boolean;
+  notesList: boolean;
+}
+
+const DEFAULT_PANELS: PanelVisibility = { notebooks: true, notesList: true };
+
+/** Which desktop side panels (notebooks column, notes list) are open. */
+export function getStoredPanels(): PanelVisibility {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PANELS_KEY) || 'null');
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_PANELS;
+    return {
+      notebooks: parsed.notebooks !== false,
+      notesList: parsed.notesList !== false,
+    };
+  } catch {
+    return DEFAULT_PANELS;
+  }
+}
+
+export function setStoredPanels(panels: PanelVisibility): void {
+  try {
+    localStorage.setItem(PANELS_KEY, JSON.stringify(panels));
+  } catch {
+    // Storage unavailable: the layout just won't persist.
   }
 }
 

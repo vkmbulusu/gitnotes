@@ -22,6 +22,7 @@ import {
   Folder,
   FolderOpen,
   PanelLeft,
+  PanelLeftClose,
   Upload,
 } from 'lucide-react';
 
@@ -45,6 +46,7 @@ interface NotesListProps {
   onBackToNotebooks?: () => void;
   onToggleSidebar?: () => void;
   isSidebarVisible?: boolean;
+  onHideNotesList?: () => void;
 }
 
 export const NotesList: React.FC<NotesListProps> = ({
@@ -62,6 +64,7 @@ export const NotesList: React.FC<NotesListProps> = ({
   onBackToNotebooks,
   onToggleSidebar,
   isSidebarVisible,
+  onHideNotesList,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showImportModal, setShowImportModal] = useState(false);
@@ -243,7 +246,8 @@ export const NotesList: React.FC<NotesListProps> = ({
               type="button"
               onClick={onToggleSidebar}
               className="hidden md:flex p-1 -ml-1 text-neutral-500 hover:text-neutral-800 dark:hover:text-white rounded-lg transition"
-              title="Show Sidebar"
+              title="Show notebooks"
+              aria-label="Show notebooks"
             >
               <PanelLeft className="w-4 h-4" />
             </button>
@@ -270,6 +274,17 @@ export const NotesList: React.FC<NotesListProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 flex-none">
+          {onHideNotesList && (
+            <button
+              type="button"
+              onClick={onHideNotesList}
+              className="hidden md:flex p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition"
+              title="Hide notes list"
+              aria-label="Hide notes list"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowImportModal(true)}
