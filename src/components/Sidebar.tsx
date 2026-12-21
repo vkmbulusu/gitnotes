@@ -77,7 +77,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={onToggleCollapse}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/50 dark:hover:bg-neutral-800 transition"
-              title="Toggle Sidebar"
+              title="Hide notebooks"
+              aria-label="Hide notebooks"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />
             </button>

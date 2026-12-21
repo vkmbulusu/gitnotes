@@ -20,6 +20,9 @@ import {
   setActiveNotebookId,
   getActiveNoteId,
   setActiveNoteId,
+  getStoredPanels,
+  setStoredPanels,
+  PanelVisibility,
 } from './services/storage';
 import {
   verifyToken,
@@ -68,7 +71,10 @@ export function App() {
   const [showMigrateModal, setShowMigrateModal] = useState(false);
 
   // Responsive & Sidebar Toggle State
-  const [isSidebarVisible, setIsSidebarVisible] = useState(true);
+  // Desktop panels: the notebooks column and the notes list can each fold, or both together.
+  const [panels, setPanels] = useState<PanelVisibility>(getStoredPanels);
+  const isSidebarVisible = panels.notebooks;
+  const isNotesListVisible = panels.notesList;
   const [mobileView, setMobileView] = useState<'notebooks' | 'notes' | 'editor'>('editor');
 
   // Apply theme to document
@@ -85,9 +91,43 @@ export function App() {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  const toggleSidebar = () => {
-    setIsSidebarVisible((prev) => !prev);
+  const updatePanels = (update: (previous: PanelVisibility) => PanelVisibility) => {
+    setPanels((previous) => {
+      const next = update(previous);
+      setStoredPanels(next);
+      return next;
+    });
   };
+
+  // Notebooks column only.
+  const toggleSidebar = () => {
+    updatePanels((previous) => ({ ...previous, notebooks: !previous.notebooks }));
+  };
+
+  // Notes list only.
+  const toggleNotesList = () => {
+    updatePanels((previous) => ({ ...previous, notesList: !previous.notesList }));
+  };
+
+  // Fold both side panels together (focus on the editor); if either is folded, bring both back.
+  const toggleAllPanels = () => {
+    updatePanels((previous) => {
+      const bothOpen = previous.notebooks && previous.notesList;
+      return { notebooks: !bothOpen, notesList: !bothOpen };
+    });
+  };
+
+  // Cmd/Ctrl + \ folds or unfolds both side panels.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === '\\') {
+        event.preventDefault();
+        toggleAllPanels();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const noteContentRequests = useRef(new Map<string, Promise<{ content: string; sha: string }>>());
   const fetchNoteContentOnce = useCallback((
@@ -927,7 +967,7 @@ export function App() {
       <div
         className={`${
           mobileView === 'notes' ? 'flex w-full' : 'hidden'
-        } md:flex md:w-80 flex-none h-full`}
+        } ${isNotesListVisible ? 'md:flex md:w-80' : 'md:hidden'} flex-none h-full`}
       >
         <NotesList
           notes={notes}
@@ -944,6 +984,7 @@ export function App() {
           onBackToNotebooks={() => setMobileView('notebooks')}
           onToggleSidebar={toggleSidebar}
           isSidebarVisible={isSidebarVisible}
+          onHideNotesList={toggleNotesList}
         />
       </div>
 
@@ -963,8 +1004,9 @@ export function App() {
           onCreateNote={() => setShowNewNoteModal(true)}
           isSaving={isSaving}
           onBackToNotes={() => setMobileView('notes')}
-          onToggleSidebar={toggleSidebar}
-          isSidebarVisible={isSidebarVisible}
+          onToggleAllPanels={toggleAllPanels}
+          arePanelsVisible={isSidebarVisible && isNotesListVisible}
+          activeBranch={activeBranch || activeNotebook?.defaultBranch || ''}
           currentUser={currentUser}
           onOpenAuthModal={() => setShowAuthModal(true)}
         />

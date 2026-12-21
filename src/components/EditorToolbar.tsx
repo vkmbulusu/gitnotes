@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Note, Notebook, EditorMode } from '../types';
 import {
   FileText,
@@ -11,7 +11,11 @@ import {
   Trash2,
   ChevronLeft,
   PanelLeft,
+  PanelLeftClose,
   Github,
+  ChevronDown,
+  Link2,
+  Lock,
 } from 'lucide-react';
 import { GitHubUser } from '../types';
 
@@ -26,11 +30,150 @@ interface EditorToolbarProps {
   onDeleteNote: () => void;
   isSaving: boolean;
   onBackToNotes?: () => void;
-  onToggleSidebar?: () => void;
-  isSidebarVisible?: boolean;
+  onToggleAllPanels?: () => void;
+  arePanelsVisible?: boolean;
+  activeBranch?: string;
   currentUser?: GitHubUser | null;
   onOpenAuthModal?: () => void;
 }
+
+const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
+
+/** Link to this note's file on GitHub, on the branch the note lives on. */
+export const getNoteGitHubUrl = (notebook: Notebook, note: Note, activeBranch?: string): string => {
+  const branch = note.branch || activeBranch || notebook.defaultBranch;
+  return `${notebook.htmlUrl}/blob/${encodePath(branch)}/${encodePath(note.path)}`;
+};
+
+interface GitHubLinkMenuProps {
+  note: Note;
+  notebook: Notebook;
+  activeBranch?: string;
+}
+
+/** The GitHub button by the note's heading: open or copy the link to this file on GitHub. */
+const GitHubLinkMenu: React.FC<GitHubLinkMenuProps> = ({ note, notebook, activeBranch }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const url = getNoteGitHubUrl(notebook, note, activeBranch);
+  // A note created here but not yet committed has no file on GitHub yet.
+  const isOnGitHub = Boolean(note.sha) && note.sha !== 'initial';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setIsOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  // A new note (or branch) means a new link: drop any "copied" message and close the menu.
+  useEffect(() => {
+    setCopyState('idle');
+    setIsOpen(false);
+  }, [url, isOnGitHub]);
+
+  useEffect(() => {
+    if (copyState === 'idle') return;
+    const timer = window.setTimeout(() => setCopyState('idle'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+  };
+
+  const itemClass =
+    'w-full flex items-center gap-2 px-3 py-2 text-xs text-left text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 disabled:hover:bg-transparent';
+
+  return (
+    <div ref={menuRef} className="relative hidden sm:block">
+      <button
+        type="button"
+        onClick={() => setIsOpen((previous) => !previous)}
+        className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 transition"
+        title="Open or copy this note's GitHub link"
+        aria-label="GitHub link for this note"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+      >
+        <Github className="w-3.5 h-3.5" />
+        <span className="hidden lg:inline">{copyState === 'copied' ? 'Link copied' : 'GitHub'}</span>
+        <ChevronDown className="w-3 h-3 text-neutral-400" />
+      </button>
+
+      {isOpen && (
+        <div
+          role="menu"
+          className="absolute right-0 mt-1 w-64 z-30 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg py-1"
+        >
+          <a
+            role="menuitem"
+            href={isOnGitHub ? url : undefined}
+            target="_blank"
+            rel="noreferrer"
+            aria-disabled={!isOnGitHub}
+            onClick={(event) => {
+              if (!isOnGitHub) {
+                event.preventDefault();
+                return;
+              }
+              setIsOpen(false);
+            }}
+            className={`${itemClass} ${isOnGitHub ? '' : 'opacity-50 cursor-not-allowed'}`}
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
+            <span>Open file on GitHub</span>
+          </a>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleCopy}
+            disabled={!isOnGitHub}
+            className={itemClass}
+          >
+            {copyState === 'copied' ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : (
+              <Link2 className="w-3.5 h-3.5 text-neutral-400" />
+            )}
+            <span>
+              {copyState === 'copied' ? 'Link copied' : copyState === 'failed' ? 'Could not copy the link' : 'Copy GitHub link'}
+            </span>
+          </button>
+
+          <div className="mt-1 px-3 pt-2 pb-1.5 border-t border-neutral-100 dark:border-neutral-800 text-[10px] text-neutral-400 leading-snug">
+            {!isOnGitHub ? (
+              <span>Commit this note first to get a GitHub link.</span>
+            ) : notebook.isPrivate ? (
+              <span className="flex items-start gap-1">
+                <Lock className="w-2.5 h-2.5 mt-0.5 flex-none" />
+                Private repo: only people with access to {notebook.fullName} can open this link.
+              </span>
+            ) : (
+              <span className="font-mono break-all">{notebook.fullName} · {note.branch || activeBranch || notebook.defaultBranch}</span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   note,
@@ -43,11 +186,17 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   onDeleteNote,
   isSaving,
   onBackToNotes,
-  onToggleSidebar,
-  isSidebarVisible,
+  onToggleAllPanels,
+  arePanelsVisible,
+  activeBranch,
   currentUser,
   onOpenAuthModal,
 }) => {
+  const isSignedInToGitHub = Boolean(
+    currentUser && !currentUser.isDemo && (!currentUser.provider || currentUser.provider === 'github')
+  );
+  const showGitHubLink = Boolean(isSignedInToGitHub && notebook?.htmlUrl);
+
   return (
     <header className="app-toolbar flex-none px-3 sm:px-6 py-2.5 border-b border-apple-borderLight dark:border-apple-borderDark bg-white/80 dark:bg-apple-sidebarDark/80 backdrop-blur-md flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-x-4 select-none">
       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -79,15 +228,16 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           </button>
         )}
 
-        {/* Desktop Sidebar Toggle Button */}
-        {onToggleSidebar && (
+        {/* Desktop: fold or unfold both side panels (notebooks and notes list) */}
+        {onToggleAllPanels && (
           <button
             type="button"
-            onClick={onToggleSidebar}
+            onClick={onToggleAllPanels}
             className="hidden md:flex p-1.5 text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition"
-            title={isSidebarVisible ? 'Collapse Sidebar' : 'Show Sidebar'}
+            title={arePanelsVisible ? 'Hide sidebars (Ctrl/Cmd + \\)' : 'Show sidebars (Ctrl/Cmd + \\)'}
+            aria-label={arePanelsVisible ? 'Hide sidebars' : 'Show sidebars'}
           >
-            <PanelLeft className="w-4 h-4" />
+            {arePanelsVisible ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
           </button>
         )}
 
@@ -137,17 +287,22 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
       {/* Right: Actions (Git Commit, Export, History) */}
       <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-        {onOpenAuthModal && (
-          <button
-            type="button"
-            onClick={onOpenAuthModal}
-            className="hidden md:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 transition"
-            title={currentUser && !currentUser.isDemo ? `Connected as ${currentUser.login}` : 'Connect GitHub'}
-            aria-label={currentUser && !currentUser.isDemo ? `GitHub connected as ${currentUser.login}` : 'Sign in with GitHub'}
-          >
-            <Github className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{currentUser && !currentUser.isDemo ? 'GitHub' : 'Sign in'}</span>
-          </button>
+        {/* Signed in: open or copy this note's GitHub link. Demo mode: sign in. Account details live in the sidebar footer. */}
+        {showGitHubLink && notebook ? (
+          <GitHubLinkMenu note={note} notebook={notebook} activeBranch={activeBranch} />
+        ) : (
+          !isSignedInToGitHub && onOpenAuthModal && (
+            <button
+              type="button"
+              onClick={onOpenAuthModal}
+              className="hidden md:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 transition"
+              title="Connect GitHub to sync this notebook"
+              aria-label="Sign in with GitHub"
+            >
+              <Github className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign in</span>
+            </button>
+          )
         )}
 
         {/* Git Sync / Commit Status Button */}
@@ -193,19 +348,6 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         >
           <History className="w-4 h-4" />
         </button>
-
-        {/* View on GitHub */}
-        {notebook?.htmlUrl && (
-          <a
-            href={`${notebook.htmlUrl}/blob/${notebook.defaultBranch}/${note.path}`}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden sm:flex p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
-            title="Open markdown file on GitHub"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </a>
-        )}
 
         {/* Delete note */}
         <button
