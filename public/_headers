@@ -1,0 +1,12 @@
+# Security headers for every page and file served from gitnotes.dev.
+# Cloudflare Workers static assets read this file from the build output (Vite copies public/ to dist/).
+#
+# The sha256 hash in script-src allows only the small inline script in the print window
+# (printNoteClean in src/services/pdf.ts). If that script changes, update the hash.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-+RrLS0RVIesh+ae1mpQ9OoUimO1VZBNH55FioJzQyow='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.github.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self' https://github.com; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
