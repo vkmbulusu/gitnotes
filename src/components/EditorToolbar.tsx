@@ -37,6 +37,8 @@ interface EditorToolbarProps {
   onOpenAuthModal?: () => void;
 }
 
+const MENU_WIDTH_PX = 256; // matches w-64 on the menu
+
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
 
 /** Link to this note's file on GitHub, on the branch the note lives on. */
@@ -54,6 +56,8 @@ interface GitHubLinkMenuProps {
 /** The GitHub button by the note's heading: open or copy the link to this file on GitHub. */
 const GitHubLinkMenu: React.FC<GitHubLinkMenuProps> = ({ note, notebook, activeBranch }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // Open the menu toward whichever side has room, so the editor pane never clips it.
+  const [alignLeft, setAlignLeft] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -105,7 +109,15 @@ const GitHubLinkMenu: React.FC<GitHubLinkMenuProps> = ({ note, notebook, activeB
     <div ref={menuRef} className="relative hidden sm:block">
       <button
         type="button"
-        onClick={() => setIsOpen((previous) => !previous)}
+        onClick={() => {
+          if (!isOpen && menuRef.current) {
+            const buttonRect = menuRef.current.getBoundingClientRect();
+            const toolbar = menuRef.current.closest('header');
+            const toolbarLeft = toolbar ? toolbar.getBoundingClientRect().left : 0;
+            setAlignLeft(buttonRect.right - MENU_WIDTH_PX < toolbarLeft + 8);
+          }
+          setIsOpen((previous) => !previous);
+        }}
         className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 transition"
         title="Open or copy this note's GitHub link"
         aria-label="GitHub link for this note"
@@ -120,7 +132,7 @@ const GitHubLinkMenu: React.FC<GitHubLinkMenuProps> = ({ note, notebook, activeB
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 mt-1 w-64 z-30 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg py-1"
+          className={`absolute ${alignLeft ? 'left-0' : 'right-0'} mt-1 w-64 z-50 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg py-1`}
         >
           <a
             role="menuitem"
@@ -197,8 +209,10 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   );
   const showGitHubLink = Boolean(isSignedInToGitHub && notebook?.htmlUrl);
 
+  // The header needs `relative z-20`: backdrop-blur makes it its own layer, and without a z-index
+  // the editor area below it (which is `relative`) paints over the GitHub menu.
   return (
-    <header className="app-toolbar flex-none px-3 sm:px-6 py-2.5 border-b border-apple-borderLight dark:border-apple-borderDark bg-white/80 dark:bg-apple-sidebarDark/80 backdrop-blur-md flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-x-4 select-none">
+    <header className="app-toolbar relative z-20 flex-none px-3 sm:px-6 py-2.5 border-b border-apple-borderLight dark:border-apple-borderDark bg-white/80 dark:bg-apple-sidebarDark/80 backdrop-blur-md flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 md:gap-x-4 select-none">
       <div className="flex items-center justify-between gap-2 min-w-0">
         {/* Mobile account shortcut: keep it in a dedicated top row for easy reach. */}
         {onOpenAuthModal && (
